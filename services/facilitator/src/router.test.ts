@@ -106,6 +106,57 @@ function svmSettleReq(): SettleRequest {
   } as never;
 }
 
+describe("flag-gated routes — Arc testnet behind ARC_ENABLED", () => {
+  const ARC = "eip155:5042002";
+
+  it("is absent when ARC_ENABLED is unset (default off)", async () => {
+    const { getRoutingPriority, isRouteEnabled } = await import(
+      "./routing-config.js"
+    );
+    expect(isRouteEnabled(`${ARC}:exact`, {})).toBe(false);
+    expect(getRoutingPriority(ARC, "exact", {})).toBeUndefined();
+    expect(getRoutingPriority(ARC, "exact", { ARC_ENABLED: "false" })).toBeUndefined();
+    expect(getRoutingPriority(ARC, "exact", { ARC_ENABLED: "yes" })).toBeUndefined();
+  });
+
+  it("routes to thirdweb-x402 only when ARC_ENABLED=true|1", async () => {
+    const { getRoutingPriority } = await import("./routing-config.js");
+    expect(getRoutingPriority(ARC, "exact", { ARC_ENABLED: "true" })).toEqual([
+      "thirdweb-x402",
+    ]);
+    expect(getRoutingPriority(ARC, "exact", { ARC_ENABLED: "1" })).toEqual([
+      "thirdweb-x402",
+    ]);
+  });
+
+  it("does not gate ungated routes", async () => {
+    const { getRoutingPriority } = await import("./routing-config.js");
+    expect(getRoutingPriority("eip155:8453", "exact", {})).toEqual([
+      "coinbase-cdp",
+      "payai",
+    ]);
+  });
+
+  it("pickAdaptersForRoute hides Arc when the flag is off, serves it when on", async () => {
+    const { pickAdaptersForRoute } = await import("./router.js");
+    const thirdweb = fakeRegisteredProvider("thirdweb-x402", async () => ({}) as never);
+    const registry = fakeRegistry([thirdweb]);
+    const prev = process.env["ARC_ENABLED"];
+    delete process.env["ARC_ENABLED"];
+    try {
+      const off = pickAdaptersForRoute(registry, { network: ARC, scheme: "exact" });
+      expect(off.candidates).toEqual([]);
+      expect(off.reason).toBe("no_routing_config");
+      process.env["ARC_ENABLED"] = "true";
+      const on = pickAdaptersForRoute(registry, { network: ARC, scheme: "exact" });
+      expect(on.candidates.map((c) => c.id)).toEqual(["thirdweb-x402"]);
+    } finally {
+      if (prev === undefined) delete process.env["ARC_ENABLED"];
+      else process.env["ARC_ENABLED"] = prev;
+    }
+  });
+});
+
 describe("ROUTING_CONFIG static entries", () => {
   // Lock in EVM routes so a config refactor can't silently drop them.
 

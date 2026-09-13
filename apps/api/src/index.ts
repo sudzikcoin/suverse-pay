@@ -286,6 +286,15 @@ async function main(): Promise<void> {
       { network: "eip155:43114",  asset: "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E", scheme: "exact" }, // Avalanche C-Chain USDC
       { network: "eip155:43113",  asset: "0x5425890298aed601595a70AB815c96711a31Bc65", scheme: "exact" }, // Avalanche Fuji USDC
       { network: "eip155:421614", asset: "0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d", scheme: "exact" }, // Arbitrum Sepolia USDC
+      // ---- Arc testnet (ARC_ENABLED, default off) -----------------------
+      // Circle's EVM L1; USDC is the native gas token, exposed through
+      // the ERC-20 interface at 0x3600…0000 (6 decimals, EIP-3009).
+      // Thirdweb's live /supported lists it with the same address and
+      // EIP-712 domain USDC/2. Registered only when the operator opts in
+      // so provider_capabilities + /supported stay unchanged otherwise.
+      ...(config.arcEnabled
+        ? [{ network: "eip155:5042002", asset: "0x3600000000000000000000000000000000000000", scheme: "exact" } as const] // Arc testnet USDC
+        : []),
     ] as const;
     const thirdweb = new ThirdwebX402Adapter({
       capabilities: thirdwebCaps.map((c) => ({
@@ -319,6 +328,11 @@ async function main(): Promise<void> {
         scheme: c.scheme,
       })),
     });
+    if (config.arcEnabled) {
+      logger.info(
+        "ARC_ENABLED=true — Arc testnet (eip155:5042002) routed via Thirdweb Nexus",
+      );
+    }
     if (
       config.thirdwebX402ApiKey === undefined ||
       config.thirdwebX402ApiKey.length === 0

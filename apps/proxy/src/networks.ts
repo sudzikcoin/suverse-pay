@@ -106,6 +106,19 @@ export const NETWORKS: readonly NetworkEntry[] = [
     usdcDecimals: 6,
     testnet: true,
   },
+  // Arc testnet — Circle's EVM L1, USDC is the native gas token and
+  // the ERC-20 interface lives at the reserved 0x3600…0000 address
+  // (6 decimals; native accounting is 18). Settles via Thirdweb behind
+  // ARC_ENABLED on the api service — with the flag off a proxy that
+  // lists it gets route_unsupported from the facilitator.
+  {
+    caip2: "eip155:5042002",
+    label: "Arc Testnet (Circle)",
+    namespace: "evm",
+    usdcAsset: "0x3600000000000000000000000000000000000000",
+    usdcDecimals: 6,
+    testnet: true,
+  },
   {
     caip2: "eip155:324705682",
     label: "SKALE Base Sepolia",

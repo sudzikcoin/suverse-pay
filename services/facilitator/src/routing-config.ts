@@ -119,6 +119,17 @@ export const ROUTING_CONFIG: Readonly<Record<string, RoutingPriority>> = {
   "tron:nile:exact_permit":     ["bofai-x402"],
   "tron:nile:exact_gasfree":    ["bofai-x402"],
 
+  // ---- Arc testnet (Circle EVM L1, USDC as native gas) ---------------
+  // Thirdweb Nexus is the only facilitator advertising eip155:5042002
+  // (live /supported, 2026-09-14). USDC 0x3600…0000 = FiatTokenProxy →
+  // NativeFiatTokenV2_2 with EIP-3009 transferWithAuthorization; ERC-20
+  // decimals()=6, EIP-712 domain name "USDC" / version "2" — probed via
+  // eth_call on rpc.testnet.arc.network. Gated behind ARC_ENABLED (see
+  // FLAG_GATED_ROUTES) so the route is invisible to /supported, verify
+  // and settle until an operator opts in. Mainnet chain id not yet
+  // published by Circle — add a second entry when it lands.
+  "eip155:5042002:exact": ["thirdweb-x402"],
+
   // ---- Solana mainnet (CDP primary, PayAI failover) -----------------
   "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp:exact": ["coinbase-cdp", "payai"],
 
@@ -129,6 +140,32 @@ export const ROUTING_CONFIG: Readonly<Record<string, RoutingPriority>> = {
   "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1:exact": ["payai"],
 };
 
+/**
+ * Routes that exist in ROUTING_CONFIG but are only served when the
+ * named environment flag is truthy ("true" | "1"). Gated routes are
+ * dropped from /facilitator/supported and `getRoutingPriority` returns
+ * `undefined` for them, so verify/settle answer `route_unsupported`
+ * exactly as if the entry did not exist. Default: OFF.
+ */
+export const FLAG_GATED_ROUTES: Readonly<Record<string, string>> = {
+  "eip155:5042002:exact": "ARC_ENABLED",
+};
+
+export type RoutingEnv = Readonly<Record<string, string | undefined>>;
+
+function flagIsOn(value: string | undefined): boolean {
+  return value === "true" || value === "1";
+}
+
+/** True when `key` is not flag-gated, or its flag is set in `env`. */
+export function isRouteEnabled(
+  key: string,
+  env: RoutingEnv = process.env,
+): boolean {
+  const flag = FLAG_GATED_ROUTES[key];
+  return flag === undefined || flagIsOn(env[flag]);
+}
+
 export function routingKey(network: string, scheme: string): string {
   return `${network}:${scheme}`;
 }
@@ -136,6 +173,9 @@ export function routingKey(network: string, scheme: string): string {
 export function getRoutingPriority(
   network: string,
   scheme: string,
+  env: RoutingEnv = process.env,
 ): RoutingPriority | undefined {
-  return ROUTING_CONFIG[routingKey(network, scheme)];
+  const key = routingKey(network, scheme);
+  if (!isRouteEnabled(key, env)) return undefined;
+  return ROUTING_CONFIG[key];
 }
