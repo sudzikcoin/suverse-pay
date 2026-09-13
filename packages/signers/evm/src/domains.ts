@@ -123,6 +123,22 @@ const DOMAIN_TABLE: Record<DomainKey, EvmTokenDomain> = (() => {
       verifyingContract: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
       decimals: 6,
     },
+    // USDC on Arc testnet (Circle EVM L1, chain id 5042002). Native
+    // gas token, exposed via the ERC-20 interface at the reserved
+    // address 0x3600…0000 (FiatTokenProxy → NativeFiatTokenV2_2,
+    // verified on testnet.arcscan.app). eth_call on
+    // rpc.testnet.arc.network 2026-09-14: name()="USDC",
+    // version()="2", decimals()=6. Native accounting is 18 decimals
+    // but EIP-3009 `value` is in ERC-20 units (6). Routed via
+    // Thirdweb behind ARC_ENABLED.
+    {
+      symbol: "USDC",
+      name: "USDC",
+      version: "2",
+      chainId: 5042002,
+      verifyingContract: "0x3600000000000000000000000000000000000000",
+      decimals: 6,
+    },
     // USDC on World Chain mainnet (bridged Circle USDC). Domain name
     // is "USDC" — verified on-chain via name() at
     // 0x79A02482A880bCE3F13e09Da970dC34db4CD24d1. CDP /supported
@@ -395,6 +411,7 @@ export const SUPPORTED_CHAIN_IDS = [
   57073,       // Ink
   59144,       // Linea
   84532,       // Base Sepolia
+  5042002,     // Arc testnet (Circle EVM L1, ARC_ENABLED)
   324705682,   // SKALE Base Sepolia (testnet)
   421614,      // Arbitrum Sepolia
   1187947933,  // SKALE Base mainnet (L3 on Coinbase Base)

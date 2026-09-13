@@ -1,6 +1,10 @@
 import type { ProviderRegistry } from "@suverse-pay/orchestrator";
 import type { Pool } from "pg";
-import { getRoutingPriority, ROUTING_CONFIG } from "./routing-config.js";
+import {
+  getRoutingPriority,
+  isRouteEnabled,
+  ROUTING_CONFIG,
+} from "./routing-config.js";
 
 export interface FacilitatorSupportedKind {
   x402Version: number;
@@ -74,6 +78,9 @@ export async function buildSupportedResponse(
 
   const kinds: FacilitatorSupportedKind[] = [];
   for (const key of Object.keys(ROUTING_CONFIG)) {
+    // Flag-gated routes (e.g. Arc behind ARC_ENABLED) are not
+    // advertised until the operator opts in.
+    if (!isRouteEnabled(key)) continue;
     const priority = ROUTING_CONFIG[key]!;
     // Advertise the route if ANY of its priority adapters is enabled.
     const hasLiveAdapter = priority.some((id) => registeredEnabledIds.has(id));

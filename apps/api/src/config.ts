@@ -64,6 +64,17 @@ export const ConfigSchema = z.object({
   thirdwebX402ApiKey: z.string().optional(),
   thirdwebX402AuthHeader: z.string().optional(),
 
+  // Arc testnet (Circle EVM L1, chain id 5042002, USDC as native gas).
+  // Routed through Thirdweb Nexus — the only facilitator advertising
+  // eip155:5042002 today. OFF by default: when unset the Arc capability
+  // is not registered for the Thirdweb adapter and the facilitator
+  // routing table treats the route as absent (FLAG_GATED_ROUTES in
+  // services/facilitator/src/routing-config.ts reads the same
+  // ARC_ENABLED variable from process.env).
+  arcEnabled: z
+    .union([z.boolean(), z.string().transform((v) => v === "true" || v === "1")])
+    .default(false),
+
   // Binance x402 facilitator on BNB Chain (Phase 4 Block 2 Sub-task 7).
   // Binance Pay product; auth is HMAC-SHA512 with `BinancePay-*`
   // headers per `binance/binance-pay-signature-examples`. As of
@@ -190,6 +201,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     thirdwebX402BaseUrl: env.THIRDWEB_X402_BASE_URL,
     thirdwebX402ApiKey: env.THIRDWEB_X402_API_KEY,
     thirdwebX402AuthHeader: env.THIRDWEB_X402_AUTH_HEADER,
+    arcEnabled: env.ARC_ENABLED,
     binanceX402Enabled: env.BINANCE_X402_ENABLED,
     binanceX402BaseUrl: env.BINANCE_X402_BASE_URL,
     binanceX402PathPrefix: env.BINANCE_X402_PATH_PREFIX,

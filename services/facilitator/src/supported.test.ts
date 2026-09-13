@@ -54,6 +54,40 @@ describe("buildSupportedResponse — without pool (backward compat)", () => {
   });
 });
 
+describe("buildSupportedResponse — flag-gated Arc route", () => {
+  const ARC_KIND = { network: "eip155:5042002", scheme: "exact" };
+
+  it("omits eip155:5042002 when ARC_ENABLED is unset even with Thirdweb live", async () => {
+    const prev = process.env["ARC_ENABLED"];
+    delete process.env["ARC_ENABLED"];
+    try {
+      const res = await buildSupportedResponse(fakeRegistry(["thirdweb-x402"]));
+      expect(res.kinds).not.toContainEqual(expect.objectContaining(ARC_KIND));
+      // Sanity: other Thirdweb-only routes are still advertised.
+      expect(res.kinds).toContainEqual(
+        expect.objectContaining({ network: "eip155:1", scheme: "exact" }),
+      );
+    } finally {
+      if (prev !== undefined) process.env["ARC_ENABLED"] = prev;
+    }
+  });
+
+  it("advertises eip155:5042002 when ARC_ENABLED=true and Thirdweb is enabled", async () => {
+    const prev = process.env["ARC_ENABLED"];
+    process.env["ARC_ENABLED"] = "true";
+    try {
+      const res = await buildSupportedResponse(fakeRegistry(["thirdweb-x402"]));
+      expect(res.kinds).toContainEqual(expect.objectContaining(ARC_KIND));
+      // Flag on but no Thirdweb → still absent (no live adapter).
+      const noAdapter = await buildSupportedResponse(fakeRegistry(["payai"]));
+      expect(noAdapter.kinds).not.toContainEqual(expect.objectContaining(ARC_KIND));
+    } finally {
+      if (prev === undefined) delete process.env["ARC_ENABLED"];
+      else process.env["ARC_ENABLED"] = prev;
+    }
+  });
+});
+
 describe("buildSupportedResponse — with pool (PR-A extras flow)", () => {
   it("surfaces Solana feePayer from PayAI primary into the kind's extra", async () => {
     const reg = fakeRegistry(["coinbase-cdp", "payai"]);

@@ -382,6 +382,24 @@ export const CHAINS: readonly ChainEntry[] = [
     testnet: true,
   },
   {
+    caip2: "eip155:5042002",
+    chainId: 5042002,
+    displayName: "Arc Testnet",
+    // USDC is the native gas token on Arc (18-decimal native
+    // accounting); the ERC-20 interface at 0x3600…0000 uses 6 decimals
+    // and implements EIP-3009 (NativeFiatTokenV2_2).
+    nativeToken: "USDC",
+    usdc: {
+      address: "0x3600000000000000000000000000000000000000",
+      decimals: 6,
+      eip712Name: "USDC",
+      eip712Version: "2",
+    },
+    costClass: "testnet",
+    eip3009Supported: true,
+    testnet: true,
+  },
+  {
     caip2: "eip155:43113",
     chainId: 43113,
     displayName: "Avalanche Fuji",

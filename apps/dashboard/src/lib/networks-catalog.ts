@@ -150,6 +150,15 @@ export const NETWORKS_CATALOG: readonly NetworkEntry[] = [
     hint: "for testing — CDP minimum 1000 atomic ($0.001)",
   },
   {
+    caip2: "eip155:5042002",
+    label: "Arc Testnet (Circle)",
+    namespace: "evm",
+    usdcAsset: "0x3600000000000000000000000000000000000000",
+    usdcDecimals: 6,
+    testnet: true,
+    hint: "USDC is the gas token; needs ARC_ENABLED=true on the api service",
+  },
+  {
     caip2: "eip155:324705682",
     label: "SKALE Base Sepolia",
     namespace: "evm",

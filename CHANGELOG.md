@@ -8,6 +8,25 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 
 Phase 5 has started. Iterating toward customer-facing infrastructure.
 
+### Added — Arc testnet route behind `ARC_ENABLED` (default off)
+
+Arc (Circle's EVM L1, chain id 5042002, USDC as the native gas token)
+is now a known network across the gateway: `eip155:5042002:exact`
+routes to Thirdweb Nexus — the only facilitator advertising it on its
+live `/supported` — and the USDC EIP-712 domain
+(`USDC` / `2` at `0x3600…0000`, 6 ERC-20 decimals, EIP-3009
+`transferWithAuthorization` confirmed on the verified
+`NativeFiatTokenV2_2` implementation) is registered in
+`@suverse-pay/signer-evm`, the proxy/dashboard network catalogs and
+the `@suverselabs/x402-client` chain table. The route is gated by a
+new `FLAG_GATED_ROUTES` table in `services/facilitator/src/routing-config.ts`:
+with `ARC_ENABLED` unset (or anything but `true`/`1`) it is dropped
+from `/facilitator/supported`, `getRoutingPriority` returns
+`undefined` and the Thirdweb adapter does not register the Arc
+capability, so live behaviour is byte-identical to before. Settling
+on Arc additionally requires `THIRDWEB_X402_API_KEY`. Mainnet chain
+id / USDC address are not yet published by Circle — no mainnet entry.
+
 ### Fixed — SVM idempotency-key collision (free-call billing hole)
 
 `services/facilitator/src/idempotency-key.ts:extractPayloadNonce` was
